@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ArchGuard.Net/ArchGuard.Net.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj" />
+  </Folder>
+</Solution>
