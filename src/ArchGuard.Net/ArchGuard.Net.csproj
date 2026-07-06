@@ -15,7 +15,7 @@
     <PackageProjectUrl>https://github.com/kearns2000/ArchGuard.NET</PackageProjectUrl>
     <RepositoryUrl>https://github.com/kearns2000/ArchGuard.NET.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>architecture;testing;dotnet;net10;modular-monolith;vertical-slice;clean-architecture</PackageTags>
+    <PackageTags>architecture;architecture-tests;architectural-tests;architecture-testing;architecture-rules;architecture-validation;architecture-guard;architecture-drift;guardrails;dependency-rules;dependency-validation;namespace-rules;layer-rules;layering;clean-architecture;onion-architecture;hexagonal-architecture;modular-monolith;modular-monoliths;vertical-slice;vertical-slices;vertical-slice-architecture;feature-slices;bounded-context;ddd;domain-driven-design;baseline;baseline-testing;legacy-codebase;technical-debt;ci;continuous-integration;dotnet;dotnet10;net10;csharp;netcore;library;testing;test;tests;unit-testing;integration-testing;xunit;testable;fluent;fluent-api;rule-builder;assembly-scanning;assembly-inspection;mono-cecil;cecil;dependency-scanning;type-dependencies;project-structure;solution-structure;module-boundaries;api-boundaries;infrastructure-leak;ef-core;entity-framework;entity-framework-core;modular;monolith;slice;layers;pksoftlibs;archguard;archguard-net</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

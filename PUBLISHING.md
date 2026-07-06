@@ -16,10 +16,10 @@ ArchGuard.NET uses [NuGet trusted publishing](https://learn.microsoft.com/en-us/
 | Package owner | Your nuget.org account |
 | Repository owner | `kearns2000` |
 | Repository | `ArchGuard.NET` |
-| Workflow file | `publish.yml` |
+| Workflow file | `ci.yml` |
 | Environment | *(leave empty)* |
 
-The workflow file must be exactly `publish.yml`, not the full path.
+The workflow file must be exactly `ci.yml`, not the full path.
 
 Docs: [Trusted Publishing on Microsoft Learn](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
 
@@ -44,7 +44,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-4. Watch **Actions → Publish** on GitHub
+4. Watch **Actions → ci** on GitHub
 5. After validation, the package appears at https://www.nuget.org/packages/ArchGuard.Net
 
 ## Releasing a new version
