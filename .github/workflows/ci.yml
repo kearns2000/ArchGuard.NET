@@ -60,14 +60,14 @@ jobs:
           TOOLS="$RUNNER_TEMP/archguard-tools"
           NUGET_CONFIG="$RUNNER_TEMP/archguard-nuget.config"
           cat > "$NUGET_CONFIG" <<EOF
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="local" value="$FEED" />
-  </packageSources>
-</configuration>
-EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local" value="$FEED" />
+            </packageSources>
+          </configuration>
+          EOF
           dotnet tool install ArchGuard.Net.Cli --tool-path "$TOOLS" --version 1.1.0 --configfile "$NUGET_CONFIG"
           if [ -x "$TOOLS/archguard-net" ]; then
             CLI="$TOOLS/archguard-net"
