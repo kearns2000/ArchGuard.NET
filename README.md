@@ -3,27 +3,129 @@
 # ArchGuard.NET
 
 [![NuGet](https://img.shields.io/nuget/v/ArchGuard.Net?style=flat&logo=nuget)](https://www.nuget.org/packages/ArchGuard.Net)
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Build](https://github.com/kearns2000/ArchGuard.NET/actions/workflows/ci.yml/badge.svg)](https://github.com/kearns2000/ArchGuard.NET/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-blue?style=flat)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-xUnit-5C2D91?style=flat&logo=xunit)](tests/ArchGuard.Net.Tests)
 
-**Target framework:** `net10.0` · **Language:** C# · **Test runner:** xUnit
+ArchGuard.NET helps a modular monolith stop architecture drift. After a normal build, you can scan compiled assemblies, accept the existing violations once, and let CI reject the next forbidden dependency.
 
-**ArchGuard.NET helps you stop architecture drift in .NET solutions.**
-It is designed for teams who want practical guard rails without adopting a heavy architecture framework.
+The sample in [`samples/LegacyMonolith`](samples/LegacyMonolith) is the scenario used throughout this release. A legacy `Claims` handler already uses `Submissions.Infrastructure.SubmissionDbContext`. After baselining, the build passes. A later `Billing` change introduces a second forbidden dependency. CI identifies the new dependency, shows the accepted debt separately and fails. Switching Billing to a permitted contract restores the green build. The same guard applies whether a person or an AI assistant wrote the change.
 
-## What is ArchGuard.NET?
+## First five minutes
 
-ArchGuard.NET is a lightweight architecture testing helper for modern .NET solutions. You write simple xUnit tests that enforce project, namespace, module and dependency boundaries. When a rule is broken, the build fails with clear, CI-friendly output.
+Build the application, then scan it. You do not need a test project for the CLI path.
 
-The standout feature is **baseline support**. Existing violations can be recorded in a JSON baseline file so legacy issues are accepted temporarily, while **new** violations still fail the build.
+```bash
+dotnet build -c Release
+archguard-net scan --config archguard.json
+```
 
-## Why architecture tests
+A first scan of the sample reports the existing Claims to Submissions infrastructure dependency and exits with code 1. After a reviewed baseline:
 
-Codebases rarely break all at once. They drift: a domain type references infrastructure, one module reaches into another module's database layer, or an API controller starts using EF Core directly. These changes compile and ship easily, but they erode boundaries that keep your system maintainable.
+```text
+ArchGuard.NET found no new architecture violations.
+  Accepted existing violations: 1
+  Stale baseline entries: 0
+```
 
-Architecture tests turn those boundaries into executable rules. They are cheap to run in CI and give fast feedback before a pull request merges.
+A later Billing change that reaches into Claims fails CI:
+
+```text
+ArchGuard.NET found 1 new architecture violation(s).
+
+Baseline:
+  File: architecture-baseline.json
+  Suppressed existing violations: 1
+  Stale baseline entries: 0
+
+SF003 Modular monolith cross-module dependency
+  Example.Modules.Billing.Features.InvoicePoster
+    depends on Example.Modules.Claims.Features.GetClaimHandler
+```
+
+Accepted debt stays visible. Only the new dependency fails the build.
+
+## CLI quick start
+
+Install the tool globally, or pin it in the repository:
+
+```bash
+dotnet tool install --global ArchGuard.Net.Cli
+# or
+dotnet new tool-manifest
+dotnet tool install ArchGuard.Net.Cli
+```
+
+Then:
+
+```bash
+archguard-net --help
+archguard-net --version
+archguard-net init --preset modular-monolith --root Example.Modules
+archguard-net scan --config archguard.json
+archguard-net baseline create --config archguard.json --baseline architecture-baseline.json
+archguard-net scan --config archguard.json --baseline architecture-baseline.json --html artifacts/architecture.html --mermaid artifacts/dependencies.md
+archguard-net scan --config archguard.json --baseline architecture-baseline.json --github
+archguard-net baseline update --config archguard.json --baseline architecture-baseline.json --confirm
+```
+
+`baseline create` refuses to overwrite an existing file. `baseline update` prints additions and removals, then writes only when `--confirm` is supplied. Refresh accepted debt only with that explicit command, never as a routine CI step.
+
+Configuration paths are resolved relative to the config file. Other CLI paths are resolved relative to the working directory.
+
+See [configuration](docs/configuration.md), [reports](docs/reports.md), [exit codes](docs/cli.md) and [cycle semantics](docs/cycles.md).
+
+## C# quick start
+
+```bash
+dotnet new xunit -n MyCompany.Architecture.Tests
+dotnet add MyCompany.Architecture.Tests package ArchGuard.Net
+```
+
+```csharp
+using ArchGuard;
+using Xunit;
+
+public sealed class ArchitectureTests
+{
+    [Fact]
+    public void Modules_should_not_introduce_new_violations()
+    {
+        ArchitectureRules
+            .ForAssembliesFromCurrentDirectory("MyCompany.*.dll", SearchOption.AllDirectories)
+            .UseModularMonolith(options =>
+            {
+                options.ModuleNamespaceRoot = "MyCompany.App.Modules";
+                options.AllowedCrossModuleNamespaces = [".Contracts", ".Client"];
+            })
+            .WithBaseline("architecture-baseline.json")
+            .FailOnlyOnNewViolations()
+            .Assert();
+    }
+}
+```
+
+Create the baseline once, from a reviewed scan, then commit it:
+
+```csharp
+ArchitectureRules
+    .ForAssembliesFromCurrentDirectory("MyCompany.*.dll", SearchOption.AllDirectories)
+    .UseModularMonolith(options =>
+    {
+        options.ModuleNamespaceRoot = "MyCompany.App.Modules";
+        options.AllowedCrossModuleNamespaces = [".Contracts", ".Client"];
+    })
+    .WithBaseline("architecture-baseline.json")
+    .UpdateBaseline()
+    .Assert();
+```
+
+Do not leave `UpdateBaseline()` enabled in the test that CI runs. The C# and CLI paths share the same scanner, rules and fingerprints.
+
+## Baseline behaviour
+
+Commit `architecture-baseline.json`. Existing fingerprints are suppressed. New fingerprints fail. Stale entries are reported so a fixed violation can be removed from the baseline. Until that stale entry is removed, the same violation could be suppressed again if it returns.
+
+A missing or invalid baseline requested by the CLI is an error. A scan never writes the baseline.
 
 ## Installation
 
@@ -31,200 +133,7 @@ Architecture tests turn those boundaries into executable rules. They are cheap t
 dotnet add package ArchGuard.Net
 ```
 
-See [PUBLISHING.md](PUBLISHING.md) for how releases are published via NuGet trusted publishing.
-
-Add a test project if you do not already have one:
-
-```bash
-dotnet new xunit -n MyCompany.Architecture.Tests
-dotnet add MyCompany.Architecture.Tests package ArchGuard.Net
-```
-
-## Quick start
-
-```csharp
-using ArchGuard;
-
-public sealed class ArchitectureTests
-{
-    [Fact]
-    public void Domain_must_not_reference_infrastructure()
-    {
-        ArchitectureRules
-            .ForAssemblies(typeof(MyCompany.Domain.Order).Assembly)
-            .NoNamespace("MyCompany.Domain")
-                .ShouldDependOn("MyCompany.Infrastructure")
-            .Assert();
-    }
-}
-```
-
-Scan all matching assemblies from the test working directory (current directory only by default):
-
-```csharp
-ArchitectureRules
-    .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-    .NoNamespace("MyCompany.Domain")
-        .ShouldDependOn("MyCompany.Infrastructure")
-    .Assert();
-```
-
-Use `SearchOption.AllDirectories` when assemblies are spread across nested build output folders.
-
-## Modular monolith example
-
-```csharp
-ArchitectureRules
-    .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-    .UseModularMonolith(options =>
-    {
-        options.ModuleNamespaceRoot = "MyCompany.App.Modules";
-        options.AllowedCrossModuleNamespaces =
-        [
-            ".Contracts",
-            ".Client"
-        ];
-    })
-    .Assert();
-```
-
-Modules are expected under `MyCompany.App.Modules.{ModuleName}`. Cross-module dependencies are allowed only into `.Contracts` or `.Client` namespaces within another module. The rule also blocks infrastructure leaks across module boundaries (SF004).
-
-## Vertical slice example
-
-```csharp
-ArchitectureRules
-    .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-    .UseVerticalSlices(options =>
-    {
-        options.FeatureNamespaceRoot = "MyCompany.App.Features";
-        options.AllowSharedKernel = true;
-        options.SharedKernelNamespace = "MyCompany.App.Shared";
-    })
-    .Assert();
-```
-
-Features under `MyCompany.App.Features.{FeatureName}` must not depend directly on other features. Shared kernel dependencies are allowed when configured.
-
-## Layering example
-
-```csharp
-ArchitectureRules
-    .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-    .EnforceLayers(options =>
-    {
-        options.Layer("Api", "MyCompany.App.Api");
-        options.Layer("Application", "MyCompany.App.Application");
-        options.Layer("Domain", "MyCompany.App.Domain");
-        options.Layer("Infrastructure", "MyCompany.App.Infrastructure");
-
-        options.Layer("Domain").MayNotDependOn("Application", "Infrastructure", "Api");
-        options.Layer("Application").MayNotDependOn("Api");
-        options.Layer("Infrastructure").MayNotDependOn("Api");
-    })
-    .Assert();
-```
-
-## API boundary example
-
-```csharp
-ArchitectureRules
-    .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-    .ApiShouldNotUseEfCoreDirectly("MyCompany.App.Api")
-    .Assert();
-```
-
-This fails when API types depend directly on `Microsoft.EntityFrameworkCore`, `DbContext`, or `DbSet<>`.
-
-## Baseline example
-
-For existing codebases, record current violations once and then fail only on new ones:
-
-```csharp
-[Fact]
-public void Architecture_should_not_have_new_violations()
-{
-    ArchitectureRules
-        .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-        .UseModularMonolith(options =>
-        {
-            options.ModuleNamespaceRoot = "MyCompany.App.Modules";
-            options.AllowedCrossModuleNamespaces = [".Contracts", ".Client"];
-        })
-        .WithBaseline("architecture-baseline.json")
-        .FailOnlyOnNewViolations()
-        .Assert();
-}
-```
-
-Commit `architecture-baseline.json` to source control. Violations already listed in the baseline are suppressed.
-
-If the baseline file does not exist yet, the test fails with guidance on how to create one.
-
-## Updating a baseline
-
-Run this explicitly when you want to refresh accepted violations. Do not run it on every CI build.
-
-```csharp
-[Fact]
-public void Update_architecture_baseline()
-{
-    ArchitectureRules
-        .ForAssembliesFromCurrentDirectory("MyCompany.*.dll")
-        .UseModularMonolith(options =>
-        {
-            options.ModuleNamespaceRoot = "MyCompany.App.Modules";
-            options.AllowedCrossModuleNamespaces = [".Contracts", ".Client"];
-        })
-        .WithBaseline("architecture-baseline.json")
-        .UpdateBaseline()
-        .Assert();
-}
-```
-
-This writes all current violations to the baseline file and does not fail the test.
-
-## CI usage
-
-Add an architecture test project to your pipeline:
-
-```yaml
-- name: Run architecture tests
-  run: dotnet test MyCompany.Architecture.Tests/MyCompany.Architecture.Tests.csproj --configuration Release
-```
-
-Failure output is grouped by rule ID and includes baseline summary information:
-
-```text
-ArchGuard.NET found 3 new architecture violation(s).
-
-Baseline:
-  File: architecture-baseline.json
-  Suppressed existing violations: 14
-  Stale baseline entries: 2
-
-SF003 Modular monolith cross-module dependency
-  MyApp.Modules.Claims.Features.GetClaimHandler
-    depends on MyApp.Modules.Submissions.Infrastructure.SubmissionDbContext
-```
-
-Stale baseline entries are reported so your team can clean up the baseline when old violations are fixed.
-
-## Mermaid dependency graph
-
-Generate a simple graph from violation dependencies:
-
-```csharp
-var result = ArchitectureRules
-    .ForAssembliesFromCurrentDirectory("MyApp.*.dll")
-    .UseModularMonolith(options =>
-    {
-        options.ModuleNamespaceRoot = "MyApp.Modules";
-    })
-    .Evaluate();
-
-ArchGuard.Reporting.MermaidDependencyGraphWriter.Write(result, "architecture-graph.md");
-```
+The library targets `net8.0` and `net10.0`. The CLI targets `net10.0` and can inspect .NET 8 and .NET 10 outputs without executing them. Microsoft support for .NET 8 ended on 10 November 2026; `net8.0` remains a compatibility target.
 
 ## Rule reference
 
@@ -236,14 +145,24 @@ ArchGuard.Reporting.MermaidDependencyGraphWriter.Write(result, "architecture-gra
 | SF004 | Module infrastructure leak |
 | SF005 | Vertical slice cross-feature dependency |
 | SF006 | API direct EF Core dependency |
+| SF007 | Circular dependency |
 
-## Current limitations
+SF007 is opt-in for library callers. A bare CLI scan checks assembly cycles. Namespace-group cycles use the next complete segment under the configured root, so `Claims` does not match `ClaimsHistory`.
 
-- Dependency scanning uses Mono.Cecil and inspects compiled assemblies. Source-only projects must be built before scanning.
-- Layer and namespace rules compare by namespace prefix, not by project or folder structure.
-- The dependency scanner ignores `System.*` and `Microsoft.*` references by default, except when a rule opts in (for example the EF Core API rule).
-- Method body analysis is best-effort and may not catch every indirect dependency.
-- The Mermaid graph writer is a simple overview based on violations, not a full dependency map.
+## Further reading
+
+- [Configuration](docs/configuration.md)
+- [CLI contract](docs/cli.md)
+- [Reports](docs/reports.md)
+- [Cycle semantics](docs/cycles.md)
+- [Migration from 1.0.0](docs/migration-1.0.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Limitations](docs/limitations.md)
+- [Comparison with other tools](docs/comparison.md)
+- [Sample](samples/LegacyMonolith)
+- [Consumer GitHub Actions workflow](.github/examples/consumer-architecture.yml)
+
+Maintainer publishing instructions live in [PUBLISHING.md](PUBLISHING.md).
 
 ## Building from source
 
@@ -251,14 +170,13 @@ ArchGuard.Reporting.MermaidDependencyGraphWriter.Write(result, "architecture-gra
 git clone https://github.com/kearns2000/ArchGuard.NET.git
 cd ArchGuard.NET
 dotnet build -c Release
-dotnet test -c Release
+dotnet test ArchGuard.NET.slnx -c Release --framework net10.0
+dotnet test tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj -c Release --framework net8.0
 ```
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, project layout, and how to add rules or tests.
-
-Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 

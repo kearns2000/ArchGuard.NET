@@ -8,10 +8,13 @@ public sealed class VerticalSliceOptions
     /// <summary>Root namespace for features, for example MyApp.Features.</summary>
     public string FeatureNamespaceRoot { get; set; } = string.Empty;
 
-    /// <summary>When true, dependencies on the shared kernel namespace are allowed.</summary>
+    /// <summary>
+    /// When true, feature types may depend on <see cref="SharedKernelNamespace"/>,
+    /// including a shared kernel that lives under <see cref="FeatureNamespaceRoot"/>.
+    /// </summary>
     public bool AllowSharedKernel { get; set; }
 
-    /// <summary>Namespace prefix for the shared kernel, for example MyApp.Shared.</summary>
+    /// <summary>Namespace prefix for the shared kernel, for example MyApp.Shared or MyApp.Features.Shared.</summary>
     public string SharedKernelNamespace { get; set; } = string.Empty;
 
     internal void Validate()

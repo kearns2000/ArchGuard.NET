@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ArchGuard.NET architecture report</title>
+<style>
+body{font-family:Segoe UI,Helvetica,Arial,sans-serif;margin:2rem;color:#1b1b1b;background:#fff;line-height:1.45;}
+h1,h2,h3{color:#102a43;}
+.banner{padding:1rem 1.25rem;border:2px solid #102a43;margin-bottom:1.5rem;}
+.fail{border-color:#9b1c1c;background:#fde8e8;}
+.pass{border-color:#0f6b3c;background:#e5f6ec;}
+.muted{color:#334e68;}
+table{border-collapse:collapse;width:100%;margin:1rem 0;}
+th,td{border:1px solid #bcccdc;padding:0.4rem 0.6rem;text-align:left;vertical-align:top;}
+th{background:#f0f4f8;}
+.tag{display:inline-block;border:1px solid #102a43;padding:0 0.4rem;margin-right:0.3rem;font-size:0.85rem;}
+svg text{font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;fill:#102a43;}
+</style>
+</head>
+<body>
+<div class="banner pass">
+<h1>Outcome: Passed</h1>
+<p>New or failing violations: 0. Accepted violations: 1. Stale baseline entries: 0.</p>
+<p>Status is shown in text as well as colour.</p>
+</div>
+<h2>Scan scope</h2>
+<ul>
+<li>Assemblies: LegacyMonolith</li>
+<li>Rules: SF003, SF004, SF007</li>
+<li>Scope note: Automatic discovery scanned first-party build outputs in the working directory.</li>
+</ul>
+<h2>New violations (0)</h2>
+<p>None.</p>
+<h2>Accepted violations (1)</h2>
+<h3>SF004 Module infrastructure leak</h3>
+<p><span class="tag">module</span> Claims</p>
+<table><thead><tr><th>Source</th><th>Target</th><th>Detail</th><th>Remediation</th></tr></thead><tbody>
+<tr>
+<td>Example.Modules.Claims.Features.GetClaimHandler</td>
+<td>Example.Modules.Submissions.Infrastructure.SubmissionDbContext</td>
+<td>Example.Modules.Claims.Features.GetClaimHandler must not depend on another module&#39;s infrastructure type Example.Modules.Submissions.Infrastructure.SubmissionDbContext.</td>
+<td>Depend on the other module&#39;s contracts instead of its infrastructure.</td>
+</tr>
+</tbody></table>
+<h2>Stale baseline entries (0)</h2>
+<p>None.</p>
+<h2>Dependency visual</h2>
+<p>The diagram is generated from the scanned scope. Labels are also listed in the text alternative.</p>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dependency graph" width="920" height="160" viewBox="0 0 920 160">
+<rect width="100%" height="100%" fill="#ffffff" />
+<rect x="40" y="40" width="220" height="36" fill="#f0f4f8" stroke="#102a43" />
+<text x="48" y="63">Claims</text>
+<rect x="330" y="40" width="220" height="36" fill="#f0f4f8" stroke="#102a43" />
+<text x="338" y="63">Submissions</text>
+<line x1="260" y1="58" x2="330" y2="58" stroke="#9b1c1c" stroke-width="2" />
+<text x="185" y="40">forbidden</text>
+</svg>
+<p>Legend: permitted edges use a dark line; forbidden and cyclic edges use a dark red line and a text label.</p>
+
+<h3>Text alternative</h3>
+<ul>
+<li>Claims depends on Submissions. Example: Example.Modules.Claims.Features.GetClaimHandler to Example.Modules.Submissions.Infrastructure.SubmissionDbContext.</li>
+</ul>
+</body>
+</html>

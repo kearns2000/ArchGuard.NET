@@ -1,4 +1,5 @@
 using System.Reflection;
+using ArchGuard.Reporting;
 using ArchGuard.Rules;
 
 namespace ArchGuard;
@@ -14,6 +15,19 @@ public sealed class ArchitectureRuleBuilder
     private string? _pendingSourceNamespace;
     private string? _baselinePath;
     private BaselineMode _baselineMode = BaselineMode.None;
+    private CircularDependencyOptions? _cycleOptions;
+    private string? _graphNamespaceRoot;
+    private IReadOnlyList<string> _graphAllowedNamespaces = [];
+
+    /// <summary>
+    /// Last scanned type dependencies from the most recent evaluation, if any.
+    /// </summary>
+    public IReadOnlyList<TypeDependency> LastDependencies { get; private set; } = [];
+
+    /// <summary>
+    /// Grouped dependency edges from the last evaluation, including permitted edges.
+    /// </summary>
+    public IReadOnlyList<DependencyGraphEdge> LastGraphEdges { get; private set; } = [];
 
     internal ArchitectureRuleBuilder(Assembly[]? assemblies = null, string[]? assemblyPaths = null)
     {
@@ -31,24 +45,27 @@ public sealed class ArchitectureRuleBuilder
     }
 
     /// <summary>
-    /// Completes a namespace dependency prohibition rule for the pending source namespace.
+    /// Completes a namespace prohibition rule: types under the pending source namespace
+    /// must not depend on types under <paramref name="targetNamespace"/>.
+    /// Prefer <see cref="ShouldNotDependOn"/> for new tests.
     /// </summary>
-    public ArchitectureRuleBuilder ShouldDependOn(string targetNamespace)
+    public ArchitectureRuleBuilder ShouldDependOn(string targetNamespace) => ShouldNotDependOn(targetNamespace);
+
+    /// <summary>
+    /// Completes a namespace prohibition rule: types under the pending source namespace
+    /// must not depend on types under <paramref name="targetNamespace"/>.
+    /// </summary>
+    public ArchitectureRuleBuilder ShouldNotDependOn(string targetNamespace)
     {
         if (_pendingSourceNamespace is null)
         {
-            throw new InvalidOperationException("Call NoNamespace(...) before ShouldDependOn(...).");
+            throw new InvalidOperationException("Call NoNamespace(...) before ShouldNotDependOn(...).");
         }
 
         _rules.Add(new NoDependencyRule(_pendingSourceNamespace, targetNamespace));
         _pendingSourceNamespace = null;
         return this;
     }
-
-    /// <summary>
-    /// Alias for <see cref="ShouldDependOn"/> that reads more naturally for prohibition rules.
-    /// </summary>
-    public ArchitectureRuleBuilder ShouldNotDependOn(string targetNamespace) => ShouldDependOn(targetNamespace);
 
     /// <summary>
     /// Adds clean architecture layer dependency rules.
@@ -73,6 +90,12 @@ public sealed class ArchitectureRuleBuilder
         options.Validate();
         _rules.Add(new ModularMonolithRule(options));
         _rules.Add(new ModuleInfrastructureLeakRule(options));
+        _graphNamespaceRoot ??= options.ModuleNamespaceRoot;
+        if (_graphAllowedNamespaces.Count == 0)
+        {
+            _graphAllowedNamespaces = options.AllowedCrossModuleNamespaces;
+        }
+
         return this;
     }
 
@@ -85,6 +108,21 @@ public sealed class ArchitectureRuleBuilder
         configure(options);
         options.Validate();
         _rules.Add(new VerticalSliceRule(options));
+        _graphNamespaceRoot ??= options.FeatureNamespaceRoot;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds opt-in circular dependency detection across assemblies or namespace groups.
+    /// </summary>
+    public ArchitectureRuleBuilder DetectCircularDependencies(Action<CircularDependencyOptions>? configure = null)
+    {
+        var options = new CircularDependencyOptions();
+        configure?.Invoke(options);
+        options.Normalise();
+        options.Validate();
+        _rules.Add(new CircularDependencyRule(options));
+        _cycleOptions = options;
         return this;
     }
 
@@ -190,6 +228,12 @@ public sealed class ArchitectureRuleBuilder
 
     private void ValidateConfiguration()
     {
+        if (_pendingSourceNamespace is not null)
+        {
+            throw new InvalidOperationException(
+                $"NoNamespace(\"{_pendingSourceNamespace}\") is incomplete. Call ShouldNotDependOn(...) to finish the rule.");
+        }
+
         if (_rules.Count == 0)
         {
             throw new InvalidOperationException("No architecture rules were configured.");
@@ -212,10 +256,42 @@ public sealed class ArchitectureRuleBuilder
             ? ScanDependencies(includeMicrosoftDependencies: true)
             : standardDependencies;
 
+        LastDependencies = standardDependencies;
+        LastGraphEdges = BuildGraphEdges(standardDependencies);
         return EvaluateRules(standardDependencies, microsoftDependencies);
     }
 
+    private CircularDependencyOptions CreateReportGraphOptions()
+    {
+        if (string.IsNullOrWhiteSpace(_graphNamespaceRoot))
+        {
+            return new CircularDependencyOptions();
+        }
+
+        var options = new CircularDependencyOptions
+        {
+            Scope = CycleDetectionScope.NamespaceGroups,
+            NamespaceRoot = _graphNamespaceRoot,
+            AllowedCrossGroupNamespaces = _graphAllowedNamespaces
+        };
+        options.Normalise();
+        return options;
+    }
+
     private bool RequiresMicrosoftDependencyScan => _rules.Any(rule => rule is ApiEfCoreRule);
+
+    private IReadOnlyList<DependencyGraphEdge> BuildGraphEdges(IReadOnlyList<TypeDependency> dependencies)
+    {
+        var options = _cycleOptions ?? CreateReportGraphOptions();
+        var graph = new CircularDependencyRule(options).BuildGraph(dependencies);
+        return graph.Edges
+            .Select(edge => new DependencyGraphEdge(
+                edge.Source,
+                edge.Target,
+                edge.ExampleSourceType,
+                edge.ExampleTargetType))
+            .ToList();
+    }
 
     private IReadOnlyList<TypeDependency> ScanDependencies(bool includeMicrosoftDependencies)
     {

@@ -11,6 +11,7 @@ Thanks for your interest in contributing. ArchGuard.NET is a small, focused libr
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- .NET 8 runtime if you want to run the `net8.0` tests locally
 - Any editor (VS, VS Code, Rider)
 
 ## Getting started
@@ -19,17 +20,21 @@ Thanks for your interest in contributing. ArchGuard.NET is a small, focused libr
 git clone https://github.com/kearns2000/ArchGuard.NET.git
 cd ArchGuard.NET
 dotnet build
-dotnet test
+dotnet test ArchGuard.NET.slnx --framework net10.0
+dotnet test tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj --framework net8.0
 ```
 
 ## Project layout
 
 ```text
 src/ArchGuard.Net/           # Library
-  Rules/                     # Architecture rules (SF001-SF006)
+  Rules/                     # Architecture rules (SF001-SF007)
   Options/                   # Rule configuration types
-  Reporting/                 # Failure output and Mermaid writer
-tests/ArchGuard.Net.Tests/   # xUnit tests
+  Reporting/                 # Failure output, Mermaid and HTML writers
+src/ArchGuard.Net.Cli/       # archguard-net tool
+tests/ArchGuard.Net.Tests/   # Library tests
+tests/ArchGuard.Net.Cli.Tests/
+samples/LegacyMonolith/      # Legacy modular monolith sample
 ```
 
 ## Making changes
@@ -39,18 +44,20 @@ tests/ArchGuard.Net.Tests/   # xUnit tests
 - Do not use em dashes in comments or documentation.
 - Add or update tests for behaviour changes.
 - Keep the library lightweight. Avoid turning it into a heavy architecture framework.
+- Keep CLI parsing and process exit codes out of the core library.
 
 ## Running tests
 
 ```bash
-dotnet test -c Release
+dotnet test -c Release --framework net10.0
+dotnet test tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj -c Release --framework net8.0
 ```
 
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.
 2. Make your changes with tests.
-3. Ensure `dotnet build -c Release` and `dotnet test -c Release` pass.
+3. Ensure `dotnet build -c Release`, `dotnet test ArchGuard.NET.slnx -c Release --framework net10.0` and `dotnet test tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj -c Release --framework net8.0` pass.
 4. Open a pull request with a clear description of the change and why it helps.
 
 Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.

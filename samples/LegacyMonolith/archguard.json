@@ -1,0 +1,17 @@
+{
+  "preset": "modular-monolith",
+  "root": "Example.Modules",
+  "configuration": "Release",
+  "rules": {
+    "modularMonolith": {
+      "moduleNamespaceRoot": "Example.Modules",
+      "allowedCrossModuleNamespaces": [ ".Contracts", ".Client" ]
+    },
+    "cycles": {
+      "enabled": true,
+      "scope": "namespaces",
+      "namespaceRoot": "Example.Modules",
+      "allowedCrossGroupNamespaces": [ ".Contracts", ".Client" ]
+    }
+  }
+}

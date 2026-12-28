@@ -25,16 +25,18 @@ internal sealed class VerticalSliceRule : ArchitectureRule
         foreach (var dependency in dependencies)
         {
             var sourceFeature = GetFeatureName(dependency.SourceType, root);
-            var targetFeature = GetFeatureName(dependency.TargetType, root);
-
-            if (sourceFeature is null || targetFeature is null || sourceFeature == targetFeature)
+            if (sourceFeature is null)
             {
                 continue;
             }
 
-            if (_options.AllowSharedKernel &&
-                !string.IsNullOrWhiteSpace(_options.SharedKernelNamespace) &&
-                NamespaceHelper.StartsWithNamespace(dependency.TargetType, _options.SharedKernelNamespace))
+            if (IsAllowedSharedKernel(dependency.TargetType))
+            {
+                continue;
+            }
+
+            var targetFeature = GetFeatureName(dependency.TargetType, root);
+            if (targetFeature is null || targetFeature == sourceFeature)
             {
                 continue;
             }
@@ -68,4 +70,9 @@ internal sealed class VerticalSliceRule : ArchitectureRule
         var dotIndex = remainder.IndexOf('.');
         return dotIndex < 0 ? remainder : remainder[..dotIndex];
     }
+
+    private bool IsAllowedSharedKernel(string targetType) =>
+        _options.AllowSharedKernel &&
+        !string.IsNullOrWhiteSpace(_options.SharedKernelNamespace) &&
+        NamespaceHelper.StartsWithNamespace(targetType, _options.SharedKernelNamespace);
 }

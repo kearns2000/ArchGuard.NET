@@ -1,21 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>ArchGuard.Net</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Title>ArchGuard.NET</Title>
-    <Description>Lightweight architecture tests for modern .NET solutions, with baseline support.</Description>
+    <Description>Add architecture tests to existing .NET applications. Enforce Clean Architecture, modular monolith and vertical slice boundaries, detect circular dependencies and fail CI only on new violations with a committed baseline.</Description>
     <Authors>PKSoftLibs</Authors>
     <Company>PKSoftLibs</Company>
     <Copyright>Copyright (c) PKSoftLibs</Copyright>
     <PackageProjectUrl>https://github.com/kearns2000/ArchGuard.NET</PackageProjectUrl>
     <RepositoryUrl>https://github.com/kearns2000/ArchGuard.NET.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>architecture;architecture-tests;architectural-tests;architecture-testing;architecture-rules;architecture-validation;architecture-guard;architecture-drift;guardrails;dependency-rules;dependency-validation;namespace-rules;layer-rules;layering;clean-architecture;onion-architecture;hexagonal-architecture;modular-monolith;modular-monoliths;vertical-slice;vertical-slices;vertical-slice-architecture;feature-slices;bounded-context;ddd;domain-driven-design;baseline;baseline-testing;legacy-codebase;technical-debt;ci;continuous-integration;dotnet;dotnet10;net10;csharp;netcore;library;testing;test;tests;unit-testing;integration-testing;xunit;testable;fluent;fluent-api;rule-builder;assembly-scanning;assembly-inspection;mono-cecil;cecil;dependency-scanning;type-dependencies;project-structure;solution-structure;module-boundaries;api-boundaries;infrastructure-leak;ef-core;entity-framework;entity-framework-core;modular;monolith;slice;layers;pksoftlibs;archguard;archguard-net</PackageTags>
+    <PackageTags>architecture-tests;architecture-testing;clean-architecture;modular-monolith;vertical-slice-architecture;circular-dependencies;dependency-rules;architecture-drift;baseline;legacy-codebase;dotnet;csharp</PackageTags>
+    <PackageReleaseNotes>ArchGuard.NET 1.1.0 adds .NET 8 compatibility, opt-in circular dependency detection (SF007), HTML reports and a full dependency graph view. Existing 1.0.0 baselines remain valid.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -38,7 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.405" PrivateAssets="All" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
 

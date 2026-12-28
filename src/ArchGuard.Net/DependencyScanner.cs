@@ -83,7 +83,7 @@ public sealed class DependencyScanner
     }
 
     /// <summary>
-    /// Scans the given loaded assemblies by writing them to temporary files.
+    /// Scans the given loaded assemblies using each assembly's file location.
     /// </summary>
     public IReadOnlyList<TypeDependency> ScanAssemblies(params Assembly[] assemblies)
     {

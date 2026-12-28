@@ -12,6 +12,8 @@ obj/
 ## Build results
 [Dd]ebug/
 [Rr]elease/
+!docs/release/
+!docs/release/**
 x64/
 x86/
 [Aa][Rr][Mm]/

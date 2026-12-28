@@ -1,0 +1,43 @@
+name: architecture
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore local tool
+        run: dotnet tool restore
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Scan architecture
+        run: >
+          dotnet tool run archguard-net scan
+          --config archguard.json
+          --baseline architecture-baseline.json
+          --html artifacts/architecture.html
+          --mermaid artifacts/dependencies.md
+          --github
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: architecture-reports
+          path: artifacts/
+          if-no-files-found: warn
