@@ -26,7 +26,7 @@ internal sealed class ApiEfCoreRule : ArchitectureRule
                 continue;
             }
 
-            if (!IsEfCoreDependency(dependency.TargetType))
+            if (!IsEfCoreDependency(dependency.TargetType, dependency.TargetAssembly))
             {
                 continue;
             }
@@ -44,24 +44,19 @@ internal sealed class ApiEfCoreRule : ArchitectureRule
         return new RuleResult { Violations = violations };
     }
 
-    private static bool IsEfCoreDependency(string targetType)
+    private static bool IsEfCoreDependency(string targetType, string? targetAssembly)
     {
         if (NamespaceHelper.StartsWithNamespace(targetType, "Microsoft.EntityFrameworkCore"))
         {
             return true;
         }
 
-        if (targetType is "Microsoft.EntityFrameworkCore.DbContext" or "DbContext")
+        if (!string.Equals(targetAssembly, "Microsoft.EntityFrameworkCore", StringComparison.Ordinal))
         {
-            return true;
+            return false;
         }
 
-        if (targetType.StartsWith("Microsoft.EntityFrameworkCore.DbSet`", StringComparison.Ordinal) ||
-            targetType.StartsWith("DbSet`", StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        return false;
+        return targetType is "DbContext" ||
+               targetType.StartsWith("DbSet`", StringComparison.Ordinal);
     }
 }

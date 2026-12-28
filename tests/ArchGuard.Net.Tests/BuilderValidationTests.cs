@@ -65,6 +65,39 @@ public class BuilderValidationTests
     }
 
     [Fact]
+    public void Incomplete_NoNamespace_throws()
+    {
+        var act = () => ArchitectureRules
+            .ForAssemblies(TestAssembly.Current)
+            .NoNamespace("MyApp.Domain")
+            .Evaluate();
+
+        var ex = Assert.Throws<InvalidOperationException>(act);
+        Assert.Contains("ShouldNotDependOn", ex.Message);
+    }
+
+    [Fact]
+    public void ForAssembliesFromCurrentDirectory_throws_when_no_files_match()
+    {
+        var previousDirectory = Directory.GetCurrentDirectory();
+        var emptyDirectory = Path.Combine(Path.GetTempPath(), $"archguard-empty-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(emptyDirectory);
+
+        try
+        {
+            Directory.SetCurrentDirectory(emptyDirectory);
+            var act = () => ArchitectureRules.ForAssembliesFromCurrentDirectory("Nope.*.dll");
+            var ex = Assert.Throws<InvalidOperationException>(act);
+            Assert.Contains("No assembly files matched", ex.Message);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(previousDirectory);
+            Directory.Delete(emptyDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Allowed_cross_module_fragment_without_dot_is_normalised()
     {
         var result = ArchitectureRules

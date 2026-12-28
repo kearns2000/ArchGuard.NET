@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>archguard-net</ToolCommandName>
+    <PackageId>ArchGuard.Net.Cli</PackageId>
+    <Version>1.1.0</Version>
+    <Title>ArchGuard.NET CLI</Title>
+    <Description>Scan compiled .NET assemblies without writing tests. Detect architecture violations and circular dependencies, then fail CI only on new findings against a committed baseline.</Description>
+    <Authors>PKSoftLibs</Authors>
+    <Company>PKSoftLibs</Company>
+    <Copyright>Copyright (c) PKSoftLibs</Copyright>
+    <PackageProjectUrl>https://github.com/kearns2000/ArchGuard.NET</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/kearns2000/ArchGuard.NET.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>architecture-tests;cli;dotnet-tool;circular-dependencies;baseline;architecture-drift;clean-architecture;modular-monolith;dependency-rules</PackageTags>
+    <PackageReleaseNotes>Initial release of the ArchGuard.NET command-line tool.</PackageReleaseNotes>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RootNamespace>ArchGuard.Cli</RootNamespace>
+    <AssemblyName>ArchGuard.Net.Cli</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <Deterministic>true</Deterministic>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArchGuard.Net\ArchGuard.Net.csproj" />
+  </ItemGroup>
+
+</Project>

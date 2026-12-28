@@ -19,10 +19,30 @@ internal static class BaselineStore
             return null;
         }
 
+        return LoadRequired(path);
+    }
+
+    public static ArchitectureBaseline LoadRequired(string path)
+    {
+        if (!File.Exists(path))
+        {
+            throw new ArchitectureAssertionException(
+                $"ArchGuard.NET could not find the baseline file '{path}'.");
+        }
+
         try
         {
             var json = File.ReadAllText(path);
-            return JsonSerializer.Deserialize<ArchitectureBaseline>(json, SerializerOptions);
+            var baseline = JsonSerializer.Deserialize<ArchitectureBaseline>(json, SerializerOptions);
+            if (baseline is null)
+            {
+                throw new ArchitectureAssertionException(
+                    $"ArchGuard.NET could not read the baseline file '{path}'. " +
+                    "The file may be corrupt or not valid JSON. " +
+                    "Repair the file or regenerate it with UpdateBaseline().");
+            }
+
+            return baseline;
         }
         catch (JsonException ex)
         {
@@ -36,6 +56,16 @@ internal static class BaselineStore
 
     public static void Save(string path, ArchitectureBaseline baseline)
     {
+        Write(path, baseline, atomic: false);
+    }
+
+    public static void SaveAtomic(string path, ArchitectureBaseline baseline)
+    {
+        Write(path, baseline, atomic: true);
+    }
+
+    private static void Write(string path, ArchitectureBaseline baseline, bool atomic)
+    {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -43,7 +73,16 @@ internal static class BaselineStore
         }
 
         var json = JsonSerializer.Serialize(baseline, SerializerOptions);
-        File.WriteAllText(path, json);
+        if (!atomic)
+        {
+            File.WriteAllText(path, json);
+            return;
+        }
+
+        var tempPath = path + ".tmp";
+        File.WriteAllText(tempPath, json);
+        File.Copy(tempPath, path, overwrite: true);
+        File.Delete(tempPath);
     }
 
     public static (IReadOnlyList<ArchitectureViolation> New, IReadOnlyList<ArchitectureViolation> Baseline, IReadOnlyList<ArchitectureViolation> Stale) Compare(

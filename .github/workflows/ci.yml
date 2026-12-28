@@ -18,25 +18,64 @@ env:
 
 jobs:
   build:
-    name: Build & Test
-    runs-on: ubuntu-latest
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore ArchGuard.NET.slnx
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build ArchGuard.NET.slnx --configuration Release --no-restore
 
-      - name: Test
-        run: dotnet test --configuration Release --no-build --verbosity normal
+      - name: Test .NET 10
+        run: dotnet test ArchGuard.NET.slnx --configuration Release --no-build --framework net10.0 --verbosity normal
+
+      - name: Test .NET 8
+        run: dotnet test tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj --configuration Release --no-build --framework net8.0 --verbosity normal
+
+      - name: Pack library and CLI
+        run: |
+          dotnet pack src/ArchGuard.Net/ArchGuard.Net.csproj --configuration Release --no-build --output artifacts/packages
+          dotnet pack src/ArchGuard.Net.Cli/ArchGuard.Net.Cli.csproj --configuration Release --no-build --output artifacts/packages
+
+      - name: Exercise packed CLI against the sample
+        shell: bash
+        run: |
+          set -euo pipefail
+          FEED="$GITHUB_WORKSPACE/artifacts/packages"
+          TOOLS="$RUNNER_TEMP/archguard-tools"
+          NUGET_CONFIG="$RUNNER_TEMP/archguard-nuget.config"
+          cat > "$NUGET_CONFIG" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="local" value="$FEED" />
+  </packageSources>
+</configuration>
+EOF
+          dotnet tool install ArchGuard.Net.Cli --tool-path "$TOOLS" --version 1.1.0 --configfile "$NUGET_CONFIG"
+          if [ -x "$TOOLS/archguard-net" ]; then
+            CLI="$TOOLS/archguard-net"
+          else
+            CLI="$TOOLS/archguard-net.exe"
+          fi
+          "$CLI" --version
+          ARCHGUARD_CMD="$CLI" bash samples/LegacyMonolith/run-demo.sh
 
   publish:
     name: Publish to NuGet
@@ -48,10 +87,10 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
 
@@ -59,9 +98,22 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      - name: Check package versions match the tag
+        run: |
+          library=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' src/ArchGuard.Net/ArchGuard.Net.csproj | head -n 1)
+          cli=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' src/ArchGuard.Net.Cli/ArchGuard.Net.Cli.csproj | head -n 1)
+          if [ "$library" != "${{ steps.version.outputs.version }}" ] || [ "$cli" != "${{ steps.version.outputs.version }}" ]; then
+            echo "Tag version ${{ steps.version.outputs.version }} does not match package versions library=$library cli=$cli"
+            exit 1
+          fi
+
       - name: Pack
         run: |
           dotnet pack src/ArchGuard.Net/ArchGuard.Net.csproj \
+            --configuration Release \
+            -p:Version=${{ steps.version.outputs.version }} \
+            --output ${{ github.workspace }}/artifacts
+          dotnet pack src/ArchGuard.Net.Cli/ArchGuard.Net.Cli.csproj \
             --configuration Release \
             -p:Version=${{ steps.version.outputs.version }} \
             --output ${{ github.workspace }}/artifacts

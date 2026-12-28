@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "generatedAtUtc": "2026-12-28T17:11:11.120963+00:00",
+  "violations": [
+    {
+      "ruleId": "SF004",
+      "ruleName": "Module infrastructure leak",
+      "sourceAssembly": "LegacyMonolith",
+      "sourceType": "Example.Modules.Claims.Features.GetClaimHandler",
+      "targetAssembly": "LegacyMonolith.dll",
+      "targetType": "Example.Modules.Submissions.Infrastructure.SubmissionDbContext",
+      "message": "Example.Modules.Claims.Features.GetClaimHandler must not depend on another module\u0027s infrastructure type Example.Modules.Submissions.Infrastructure.SubmissionDbContext.",
+      "fingerprint": "78baf2ba2b3d77c129ab356fbc3f26dda8e06a7d0d106437408af747f1aef4ff"
+    }
+  ]
+}

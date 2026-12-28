@@ -1,8 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ArchGuard.Net/ArchGuard.Net.csproj" />
+    <Project Path="src/ArchGuard.Net.Cli/ArchGuard.Net.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ArchGuard.Net.Tests/ArchGuard.Net.Tests.csproj" />
+    <Project Path="tests/ArchGuard.Net.Cli.Tests/ArchGuard.Net.Cli.Tests.csproj" />
+    <Project Path="tests/ArchGuard.Fixtures.V100/ArchGuard.Fixtures.V100.csproj" />
+    <Project Path="tests/ArchGuard.Fixtures.NoExecute/ArchGuard.Fixtures.NoExecute.csproj" />
   </Folder>
 </Solution>

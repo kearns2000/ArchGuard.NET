@@ -30,6 +30,13 @@ public static class ArchitectureRules
     {
         var directory = Directory.GetCurrentDirectory();
         var paths = Directory.GetFiles(directory, searchPattern, searchOption);
+        if (paths.Length == 0)
+        {
+            throw new InvalidOperationException(
+                $"No assembly files matched '{searchPattern}' in '{directory}'. " +
+                "Check the search pattern and SearchOption, and ensure the projects have been built.");
+        }
+
         return new ArchitectureRuleBuilder(assemblyPaths: paths);
     }
 }

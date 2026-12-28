@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "generatedAtUtc": "2026-12-28T17:01:50.14954+00:00",
+  "violations": [
+    {
+      "ruleId": "SF001",
+      "ruleName": "No namespace dependency",
+      "sourceAssembly": "Fixture",
+      "sourceType": "Legacy.Domain.ClaimHandler",
+      "targetAssembly": "Fixture.dll",
+      "targetType": "Legacy.Modules.Submissions.Infrastructure.SubmissionDbContext",
+      "message": "Legacy.Domain.ClaimHandler depends on Legacy.Modules.Submissions.Infrastructure.SubmissionDbContext.",
+      "fingerprint": "7506345fd05777bf714a78f2bddf0e87b4c37096f2a9008a23da09be5829b133"
+    }
+  ]
+}

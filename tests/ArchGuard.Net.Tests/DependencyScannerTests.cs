@@ -47,6 +47,34 @@ public class DependencyScannerTests
     }
 
     [Fact]
+    public void ScanAssemblies_keeps_1_0_named_attribute_identity()
+    {
+        var scanner = new DependencyScanner();
+        var dependencies = scanner.ScanAssemblies(TestAssembly.Current);
+
+        Assert.Contains(
+            dependencies,
+            d => d.SourceType.Contains("MyApp.Domain.MarkedWithRelated", StringComparison.Ordinal) &&
+                 d.TargetType.Contains("MyApp.Infrastructure.InfraMarkerAttribute", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            dependencies,
+            d => d.SourceType.Contains("MyApp.Domain.MarkedWithRelated", StringComparison.Ordinal) &&
+                 d.TargetType.Contains("MyApp.Infrastructure.SqlOrderRepository", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ScanAssemblies_detects_event_dependencies()
+    {
+        var scanner = new DependencyScanner();
+        var dependencies = scanner.ScanAssemblies(TestAssembly.Current);
+
+        Assert.Contains(
+            dependencies,
+            d => d.SourceType.Contains("MyApp.Domain.OrderChanged", StringComparison.Ordinal) &&
+                 d.TargetType.Contains("MyApp.Infrastructure.SqlOrderRepository", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ScanAssemblyPaths_throws_when_no_files_exist()
     {
         var act = () => new DependencyScanner().ScanAssemblyPaths("/missing/assembly.dll");
